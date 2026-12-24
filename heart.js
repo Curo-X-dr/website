@@ -32,6 +32,7 @@ const targets=dust.map((_,i)=>calendar.getPointAtLength(perimeter*i/dust.length)
 let centerY=0
 function resize(){
  w=canvas.clientWidth;h=canvas.clientHeight
+ if(!w||!h)return
  const ratio=Math.min(devicePixelRatio,2)
  canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio)
  const mobile=w<=820
@@ -41,6 +42,7 @@ function resize(){
  draw()
 }
 function draw(){
+ if(!w||!h)return
  ctx.clearRect(0,0,w,h)
  ctx.save()
  ctx.translate(cx,cy)
@@ -54,7 +56,7 @@ function draw(){
  const b=110+sin(a*.008+t*.33+u*2)*56+sin(a*.004-u*3)*80+u*64+y*15
  if(a< -cx/scale)ctx.moveTo(a,b);else ctx.lineTo(a,b)
  }
- ctx.strokeStyle='rgba(4,167,183,'+(.038+.033*cos(6*u))+')';ctx.lineWidth=.78;ctx.stroke()
+ ctx.strokeStyle='rgba(26,159,160,'+(.038+.033*cos(6*u))+')';ctx.lineWidth=.78;ctx.stroke()
  }
  ctx.translate(x*17,y*14+6*sin(t*.8))
  const scroll=paused?0:Math.max(0,Math.min(1,(scrollY/Math.max(1,centerY)-.24)/.64))
@@ -73,12 +75,12 @@ function draw(){
   return [(X*ca+Z*sa)*k,(Y*cb-z*sb)*k]
  }
  const light=ctx.createRadialGradient(15+x*80,-25+y*80,12,0,0,260)
- light.addColorStop(0,'rgba(255,255,255,.76)')
- light.addColorStop(.58,'rgba(77,245,229,'+(.10+.09*beat)+')')
+ light.addColorStop(0,'rgba(255,255,255,.36)')
+ light.addColorStop(.58,'rgba(26,159,160,'+(.05+.055*beat)+')')
  light.addColorStop(1,'rgba(0,165,207,0)')
  ctx.fillStyle=light;ctx.fillRect(-270,-270,540,540)
  const grad=ctx.createLinearGradient(-238,125,217,-130)
- grad.addColorStop(0,'#1445b2');grad.addColorStop(.34,'#008ad0');grad.addColorStop(.67,'#00b6b3');grad.addColorStop(1,'#04d5a9')
+ grad.addColorStop(0,'#0060A9');grad.addColorStop(.34,'#0060A9');grad.addColorStop(.67,'#1A9FA0');grad.addColorStop(1,'#1A9FA0')
  function path(u){
  const v=2*PI*u,s=sin(v),c=cos(v),q=sin(v+t*.55),z=cos(v+t*.55)
  const m=24*s+12*q,n=30*c+15*z
@@ -147,14 +149,14 @@ function draw(){
  // Scroll the waveform itself. Taper it where it meets the two terminals.
  ctx.transform(ca,0,0,cb,0,0)
  const ink=ctx.createLinearGradient(-130,0,130,0)
- ink.addColorStop(0,'#1386ce');ink.addColorStop(.56,'#008f9f');ink.addColorStop(1,'#00bda6')
+ ink.addColorStop(0,'#0060A9');ink.addColorStop(.56,'#0060A9');ink.addColorStop(1,'#1A9FA0')
  ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=3.2;ctx.lineJoin='round';ctx.lineCap='round'
  ctx.beginPath()
  for(let i=-130;i<=130;i++){
   const gain=Math.min(1,(130-Math.abs(i))/42)
   ctx.lineTo(i,gain*wave(phase+i/190))
  }
- ctx.shadowColor='#00bfb9';ctx.shadowBlur=2+beat*13;ctx.stroke()
+ ctx.shadowColor='#1A9FA0';ctx.shadowBlur=2+beat*13;ctx.stroke()
  for(const pos of [-130,130]){
   ctx.beginPath();ctx.arc(pos,0,4.5+beat*2,0,2*PI);ctx.fill()
  }
@@ -173,6 +175,7 @@ function animate(now){
  frame=requestAnimationFrame(animate)
 }
 function update(){
+ document.body.classList.toggle('motionOff',paused)
  pause.textContent=paused?'▶':'Ⅱ'
  pause.setAttribute('aria-label',(paused?'Play':'Pause')+' animation')
  if(paused||document.hidden||(!visible&&!traceVisible)){

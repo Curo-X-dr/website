@@ -102,6 +102,7 @@ function morph(strokes,n,target,amount){
   stroke.style.opacity=from&&to?1:from?1-amount:amount
  })
 }
+const photo=$('.photoWindow img')
 const anchors=[$('.hero canvas'),...features,$('#tour'),$('#about'),$('#story'),$('#partners'),$('#faq'),$('#finish')]
 let layout=[],raf=0
 function measure(){
@@ -123,6 +124,8 @@ function update(){
   badge.style.transform='scale('+(1+.32*Math.sin(Math.PI*p))+')'
  })
  if(!enabled)return
+ const photoProgress=clamp((scrollY+innerHeight-layout[6])/(innerHeight+400))
+ photo.style.transform='scale(1.08) translateY('+((photoProgress-.5)*6)+'%)'
  const mobile=innerWidth<=820
  const low=mobile?10:Math.min(35,innerWidth*.025)
  const height=innerHeight,focus=height*.5

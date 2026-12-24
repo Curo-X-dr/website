@@ -9,7 +9,7 @@ const icon=i=>'<svg viewBox="0 0 48 48" class="icon" aria-hidden="true">'+icons[
 icons[0]='<rect x="5" y="9" width="38" height="34" rx="7"/><path d="M5 19h38M15 5v9M33 5v9"/><path class="gold" d="M16 30l6 6 11-12"/>'
 icons[2]=icons[1]
 icons[1]='<path d="M8 5h21l11 11v27H8zM29 5v12h11M15 36h18"/><path class="gold" d="M23 18v12m-6-6h12"/>'
-const services=[['Appointments','appointments'],['Health records','records'],['Consult doctors','consult'],['Reminders','reminders']]
+const services=[['Appointments','appointments'],['Health records','records'],['Consult online','consult'],['Reminders','reminders']]
 const arrow='<svg class="up"><use href="#arrow"/></svg>'
 $('.dock').innerHTML=services.map(([name],i)=>'<button class="service" data-service="'+i+'">'+icon(i)+name+arrow+'</button>').join('')
 const dialog=$('dialog'),panel=$('#panel')

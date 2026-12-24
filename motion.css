@@ -39,9 +39,8 @@ body.motionOff .thread{display:none}
  .gallery.on .rings{animation:radiate 5s ease-in-out infinite}
  @keyframes radiate{50%{scale:1.06;opacity:.56}}
  #finish.on path{animation:sign 1.8s ease-in-out}
- #finish.on img{animation:signature 1.8s both}
+ 
  @keyframes sign{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
- @keyframes signature{0%,32%{opacity:0;scale:.91;translate:0 12px}55%{opacity:1;scale:1.04;translate:0 0}65%{scale:.97}76%{scale:1.02}100%{scale:1}}
  .dark,.primary,.transport button,.stepper button{transition:translate .33s ease-out,transform .35s,background-color .3s,box-shadow .35s}
  nav a{position:relative}
  nav a:before{content:'';position:absolute;bottom:-6px;height:1px;width:100%;background:var(--sea);scale:0 1;transition:scale .4s;transform-origin:left}
