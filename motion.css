@@ -1,0 +1,94 @@
+/* The phone uses a continuous metallic rim and a recessed screen. */
+#tour{overflow:hidden;background:radial-gradient(ellipse at 77% 50%,#ccf8f1,transparent 52%),linear-gradient(160deg,#f4fcff,#e2f4fb)}
+.tourGrid{display:grid;grid-template-columns:45% 55%;align-items:center;padding:76px 0}
+.tourSteps{margin-top:36px;max-width:440px}
+.tourSteps button{display:flex;align-items:center;width:100%;text-align:left;padding:20px 0;border-top:1px solid #bbdae1;font-size:19px;letter-spacing:-.025em}
+.tourSteps span{color:#407e87;font-size:13px;margin-right:24px;font-variant-numeric:tabular-nums}
+.tourSteps svg{margin-left:auto;transition:.4s;opacity:.3}
+.tourSteps [aria-pressed=true]{color:#007e81}
+.tourSteps [aria-pressed=true] svg{opacity:1;transform:translateX(-8px)}
+.gallery{position:relative;display:grid;place-items:center;perspective:1300px;isolation:isolate}
+.rings,.rings:before,.rings:after{position:absolute;aspect-ratio:1;width:90%;border:1px solid #ffffffdd;border-radius:50%;pointer-events:none}
+.rings:after,.rings:before{content:'';inset:9%;width:auto}
+.rings:after{inset:-11%}
+.gallery:after{content:'';width:47%;height:4%;background:#004a6575;position:absolute;bottom:-4%;filter:blur(16px);border-radius:100%;z-index:-1}
+.handset{width:clamp(245px,21vw,315px);padding:10px;border-radius:42px;position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,6deg)) rotateY(var(--ry,-19deg)) rotateZ(-5deg);transition:transform .7s cubic-bezier(.2,.7,.2,1);background:linear-gradient(125deg,#dce8eb,#677d89 15%,#f5ffff 32%,#405872 65%,#ecfcff);box-shadow:inset 0 0 0 1px #4d6c7b}
+.shell{position:absolute;inset:0;border-radius:inherit;transform:translateZ(-10px);background:#315563;box-shadow:0 35px 65px #06496242}
+.handset:after{position:absolute;content:'';inset:3px;border-radius:40px;background:#0a1a25;transform:translateZ(.1px)}
+.glass{display:block;width:100%;aspect-ratio:600/1288;border-radius:33px;overflow:hidden;background:white;transform:translateZ(1px);touch-action:pan-y}
+.glass img{width:100%;height:100%;display:block;user-select:none;animation:slideScreen .55s cubic-bezier(.25,.7,.2,1)}
+.glass:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff49,transparent 63%);translate:-100% 0;transition:translate .9s;pointer-events:none}
+.glass:hover:after{translate:100% 0}
+@keyframes slideScreen{from{transform:translateX(22%);opacity:.18}}
+#finish{position:relative;display:grid;place-items:center;overflow:hidden;padding:90px 0 110px;background:radial-gradient(ellipse at 50% 85%,#ccf8f2,transparent 60%),linear-gradient(white,#eefafa)}
+#finish img{width:clamp(185px,25vw,385px);display:block;transform-origin:87% 25%}
+#finish svg{width:100%;height:auto;stroke:#00a79e;stroke-width:2;margin-bottom:34px;filter:drop-shadow(0 0 6px #4dd9da66)}
+#finish path{stroke-dasharray:1}
+#finish p{margin:25px 0 0;font-size:16px}
+.thread{position:fixed;top:0;left:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.thread path{stroke-width:1.1;stroke:#00b5ae52}
+.thread circle{fill:#009995;stroke:white}
+.thread .token{stroke:#008a90;stroke-width:2;fill:none}
+.thread .disc{fill:white;stroke:#a2e2df;stroke-width:1;filter:drop-shadow(0 4px 8px #073b5320)}
+body:has(#privacy:target) .thread{display:none}
+body.motionOff .thread{display:none}
+.motionOff .showroom:before,.motionOff :is(.audioBars i,.handset,.rings,dialog .icon){animation-play-state:paused!important}
+@media(prefers-reduced-motion:no-preference){
+ .gallery.on .handset{animation:driftPhone 5s ease-in-out infinite}
+ @keyframes driftPhone{50%{translate:0 -14px}}
+ .gallery.on .rings{animation:radiate 5s ease-in-out infinite}
+ @keyframes radiate{50%{scale:1.06;opacity:.56}}
+ #finish.on path{animation:sign 1.8s ease-in-out}
+ #finish.on img{animation:signature 1.8s both}
+ @keyframes sign{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+ @keyframes signature{0%,32%{opacity:0;scale:.91;translate:0 12px}55%{opacity:1;scale:1.04;translate:0 0}65%{scale:.97}76%{scale:1.02}100%{scale:1}}
+ .dark,.primary,.transport button,.stepper button{transition:translate .33s ease-out,transform .35s,background-color .3s,box-shadow .35s}
+ nav a{position:relative}
+ nav a:before{content:'';position:absolute;bottom:-6px;height:1px;width:100%;background:var(--sea);scale:0 1;transition:scale .4s;transform-origin:left}
+ nav a:hover:before{scale:1}
+ .feature .showroom{background-position:center}
+ .feature .showroom:after{translate:var(--shift,0) 0;transition:translate .6s}
+ #stage .sun{transform-origin:center}
+ #stage .scenery{transition:transform 1s ease,filter 1.6s}
+ #stage .scenery.end{filter:sepia(.4) saturate(1.3)}
+ #stage .scenery.end .sun{translate:-64px 44px}
+ #stage .sun{transition:translate 2s}
+ #stage .clouds{animation:wind 12s ease-in-out infinite alternate}
+ @keyframes wind{to{transform:translateX(48px)}}
+ #stage .plants{transform-origin:bottom;transition:translate 1s;pointer-events:none}
+ #stage .dissolve{animation:fadeStory .62s ease forwards!important}
+ @keyframes fadeStory{to{opacity:0;transform:translateX(-38px)}}
+ #stage .enter{animation:arrive .69s both!important}
+ @keyframes arrive{from{opacity:0;transform:translateX(35px)}}
+}
+@media(max-width:820px){
+ .tourGrid{grid-template-columns:100%;text-align:center;padding:58px 0 64px}
+ .tourGrid p{margin:auto;font-size:16px}.tourSteps{display:flex;max-width:none;margin:26px auto 40px;gap:6px}
+ .tourSteps button{flex-direction:column;gap:6px;text-align:center;font-size:13px;padding:12px 0}
+ .tourSteps [aria-pressed=true]{border-top:2px solid var(--sea)}
+ .tourSteps span{margin:0}.tourSteps svg{display:none}
+ .handset{width:min(63vw,256px);border-radius:34px;padding:8px}
+ .handset:after{border-radius:31px}.glass{border-radius:26px}
+ #finish{padding:55px 0}#finish p{font-size:14px}
+ #finish svg{margin-bottom:26px;stroke-width:4}
+}
+@media(prefers-reduced-motion:reduce){
+ .thread{display:none}.handset{transform:none}
+}
+
+.chapterIcon{width:46px;height:46px;flex:none;stroke-width:2.3;overflow:visible}
+.chapterIcon path:last-child,.chapterIcon path:nth-child(2){stroke:#eca12d}
+.copy .tag{gap:16px}
+@media(max-width:820px){
+ .chapterIcon{width:36px;height:36px}
+ .copy .tag{gap:12px}
+ .tourGrid{padding-top:42px}
+ .tourSteps{margin:18px auto 26px}
+ .tourGrid h2{font-size:clamp(36px,9vw,50px);margin:12px auto 20px}
+ .tourGrid p{font-size:15px}
+}
+@media(min-width:821px) and (max-width:1120px){
+ nav{gap:1.7vw;font-size:13px}
+ header .dark{font-size:14px;padding:13px 17px;gap:10px}
+ header .logo{width:96px}
+}

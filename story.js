@@ -36,15 +36,26 @@ const scenes=[
  family+cup(218)+cup(387)
 ]
 stage.innerHTML=`<svg role="img" viewBox="0 0 600 420" xmlns="http://www.w3.org/2000/svg">
-<rect width="600" height="420" fill="#c6eeec"/>
-<rect x="75" y="24" width="450" height="259" rx="100" fill="#effdf9"/>
+<defs>
+<linearGradient id="room" x2=".9" y2="1"><stop stop-color="#def9ee"/><stop offset="1" stop-color="#93d1ce"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#aee1ef"/><stop offset="1" stop-color="#fff3d1"/></linearGradient>
+<linearGradient id="table" x2="0" y2="1"><stop stop-color="#f3c28c"/><stop offset="1" stop-color="#c57b58"/></linearGradient>
+</defs>
+<rect width="600" height="420" fill="url(#room)"/><g class="scenery">
+<rect x="75" y="24" width="450" height="259" rx="100" fill="url(#sky)" stroke="#fff" stroke-width="9"/>
 <circle class="sun" cx="428" cy="99" r="44" fill="#ffd073"/>
+<g class="clouds" fill="#fff" opacity=".71"><ellipse cx="164" cy="101" rx="56" ry="10"/><ellipse cx="169" cy="88" rx="28" ry="21"/><ellipse cx="217" cy="105" rx="29" ry="6"/></g>
 <path d="M77 202Q160 90 285 197Q430 94 523 180V279H77" fill="#a6e2d6"/>
 <path d="M300 24V270M75 154H525" stroke="white" stroke-width="10"/>
+<path d="M57 8Q160 93 55 224L42 291H0V8ZM548 8Q462 149 557 190L576 274H600V8" fill="#61bdb5" opacity=".42"/></g>
 <rect x="48" y="217" width="504" height="161" rx="47" fill="#68bab6"/>
 <g id="frame"></g>
-<path d="M0 337H600V420H0" fill="#f8d19d"/><path d="M0 355H600V420H0" fill="#e7ad79"/>
+<path d="M0 337H600V420H0" fill="#f8d19d"/><path d="M0 355H600V420H0" fill="url(#table)"/>
 <path d="M46 383H193M396 372H572M286 401H435" stroke="#d99862" stroke-width="3"/>
+<g class="plants" fill="#166b6b">
+<path d="M0 420V310Q57 328 63 419M600 420V278Q557 305 549 420"/>
+<path d="M44 420Q10 354 115 338Q102 390 44 420M578 420Q591 359 489 365Q515 414 578 420" fill="#338c80"/>
+<path d="M0 418V366Q54 356 77 422M600 420V353Q540 366 535 420" fill="#125261"/></g>
 </svg>`
 timeline.innerHTML=chapters.map(([label],i)=>`<button data-chapter="${i}"><span>0${i+1}</span> ${label}<i></i></button>`).join('')
 let index=-1,progress=0,running=false,inView=false,last=0,raf
@@ -57,7 +68,16 @@ function render(value){
  const [,title,text,alt]=chapters[i]
  $('#caption').innerHTML=`<div class="tag">Chapter 0${i+1} / 05</div><h3>${title}</h3><p>${text}</p>`
  $('#stage svg').setAttribute('aria-label',alt)
- $('#frame').innerHTML='<g class="enter">'+scenes[i]+'</g>'
+ const frame=$('#frame')
+ const old=frame.lastElementChild
+ frame.querySelectorAll('.dissolve').forEach(el=>el.remove())
+ if(old){
+  old.setAttribute('class','dissolve')
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)old.remove()
+  else setTimeout(()=>old.remove(),650)
+ }
+ frame.insertAdjacentHTML('beforeend','<g class="enter">'+scenes[i]+'</g>')
+ $('.scenery').classList.toggle('end',i===4)
  $('#previous').disabled=i===0
  $('#next').disabled=i===4
  }
@@ -101,7 +121,7 @@ stage.onpointermove=e=>{
 stage.onpointerup=e=>{
  if(!drag)return
  const dx=e.clientX-drag.x
- if(Math.abs(dx)>32)jump(Math.min(4,drag.i-Math.sign(dx)))
+ if(Math.abs(dx)>32)jump(Math.max(0,Math.min(4,drag.i-Math.sign(dx))))
  else play.click()
 }
 stage.onlostpointercapture=()=>{drag=null;$('#frame').style.translate=''}
