@@ -24,12 +24,54 @@ function drawTrace(){
 let seed=87
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
 const dust=Array.from({length:1350},()=>[rand()*PI*2,rand(),rand(),rand()])
-// Each particle follows a stable target on the calendar during the first scroll.
-const calendar=document.createElementNS('http://www.w3.org/2000/svg','path')
-calendar.setAttribute('d','M-101 -84H101Q122 -84 122 -63V90Q122 111 101 111H-101Q-122 111 -122 90V-63Q-122 -84 -101 -84ZM-122 -31H122M-63 -108V-62M63 -108V-62M-46 35L-11 67L51 6')
-const perimeter=calendar.getTotalLength()
-const targets=dust.map((_,i)=>calendar.getPointAtLength(perimeter*i/dust.length))
-let centerY=0
+// CURO app icon outline, centered on the 180px artwork and scaled for the hero.
+const outline=document.createElementNS('http://www.w3.org/2000/svg','path')
+outline.setAttribute('d','M-164 192C-220 106 -270 -90 -188 -174C-112 -252 42 -218 44 -64C146 -134 270 -36 216 66C162 168 0 236 -164 192Z')
+const heart=new Path2D(outline.getAttribute('d'))
+const length=outline.getTotalLength()
+const halo=dust.map(([angle])=>outline.getPointAtLength(length*angle/(2*PI)))
+// Locate the two contacts in the outline's local coordinates, before canvas scaling.
+const baseline=22
+function contact(side){
+ let inner=0,outer=260
+ for(let i=0;i<12;i++){
+  const mid=(inner+outer)/2
+  if(ctx.isPointInPath(heart,side*mid,baseline))inner=mid
+  else outer=mid
+ }
+ return side*outer
+}
+const leftEdge=contact(-1),rightEdge=contact(1)
+function lead(start,end,progress,incoming){
+ const color=incoming?'#0060A9':'#1A9FA0'
+ const point=f=>[start+(end-start)*f,baseline+.56*wave((f-.5)*.91)]
+ const ink=ctx.createLinearGradient(start,0,end,0)
+ ink.addColorStop(incoming?0:1,'transparent')
+ ink.addColorStop(incoming?.33:.67,color)
+ ink.addColorStop(incoming?1:0,color)
+ ctx.save()
+ ctx.lineCap=ctx.lineJoin='round'
+ ctx.lineWidth=4
+ ctx.strokeStyle=ink
+ ctx.globalAlpha=.65
+ ctx.beginPath()
+ for(let i=0;i<=120;i++)ctx.lineTo(...point(i/120))
+ ctx.stroke()
+ if(progress>=0&&progress<=1){
+  const fade=Math.min(1,(incoming?progress:1-progress)*5)
+  ctx.globalAlpha=fade
+  ctx.strokeStyle=ctx.fillStyle=color
+  ctx.beginPath()
+  for(let i=24;i>=0;i--)ctx.lineTo(...point(Math.max(0,progress-i/120)))
+  ctx.stroke()
+  ctx.shadowColor=color
+  ctx.shadowBlur=10
+  ctx.beginPath()
+  ctx.arc(...point(progress),7,0,2*PI)
+  ctx.fill()
+ }
+ ctx.restore()
+}
 function resize(){
  w=canvas.clientWidth;h=canvas.clientHeight
  if(!w||!h)return
@@ -37,8 +79,7 @@ function resize(){
  canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio)
  const mobile=w<=820
  cx=w*(mobile?.5:.735);cy=h*(mobile?.49:.455)
- r=Math.min(w*(mobile?.393:.185),h*.448,322)
- centerY=scrollY+canvas.getBoundingClientRect().top+cy
+ r=Math.min(w*(mobile?.337:.185),h*.448,322)
  draw()
 }
 function draw(){
@@ -59,106 +100,67 @@ function draw(){
  ctx.strokeStyle='rgba(26,159,160,'+(.038+.033*cos(6*u))+')';ctx.lineWidth=.78;ctx.stroke()
  }
  ctx.translate(x*17,y*14+6*sin(t*.8))
- const scroll=paused?0:Math.max(0,Math.min(1,(scrollY/Math.max(1,centerY)-.24)/.64))
- const morph=scroll*scroll*(3-2*scroll)
  const phase=t*beatsPerSecond
- const u=phase-Math.round(phase)
- const beat=bump(u-.065,.082)+.38*bump(u-.265,.096)
- const pulse=1+.011*bump(u+.065,.1)-.041*beat
- ctx.scale(pulse,pulse)
- // Rotate a bundle of curved strands in 3D, then project onto the hero plane.
- const yaw=.13*sin(t*.6)+.39*x, pitch=.08*cos(t*.42)-.28*y
- const ca=cos(yaw),sa=sin(yaw),cb=cos(pitch),sb=sin(pitch)
- function project(X,Y,Z){
-  const z=Z*ca-X*sa
-  const k=1120/(1120-z*cb-Y*sb)
-  return [(X*ca+Z*sa)*k,(Y*cb-z*sb)*k]
- }
- const light=ctx.createRadialGradient(15+x*80,-25+y*80,12,0,0,260)
- light.addColorStop(0,'rgba(255,255,255,.36)')
- light.addColorStop(.58,'rgba(26,159,160,'+(.05+.055*beat)+')')
- light.addColorStop(1,'rgba(0,165,207,0)')
- ctx.fillStyle=light;ctx.fillRect(-270,-270,540,540)
- const grad=ctx.createLinearGradient(-238,125,217,-130)
- grad.addColorStop(0,'#0060A9');grad.addColorStop(.34,'#0060A9');grad.addColorStop(.67,'#1A9FA0');grad.addColorStop(1,'#1A9FA0')
- function path(u){
- const v=2*PI*u,s=sin(v),c=cos(v),q=sin(v+t*.55),z=cos(v+t*.55)
- const m=24*s+12*q,n=30*c+15*z
+ // The incoming point reaches the rim at phase zero. The outgoing point
+ // starts on the opposite rim as the heart rebounds.
+ const cycle=phase%1
+ const beat=cycle<.4?Math.sin(PI*cycle/.4)**2:0
+ const pump=cycle<.24?Math.sin(PI*cycle/.24)**2:0
+ const pulse=1+.095*pump-.028*beat
+ ctx.save()
+ ctx.translate(x*7,y*6)
+ ctx.rotate(.055*x+.014*sin(t*.8))
+ const size=.81*pulse
+ const span=w<=820?333:322
+ lead(-span,leftEdge*size,(cycle-.56)/.44,true)
+ lead(rightEdge*size,span,(cycle-.14)/.42,false)
+ ctx.scale(size,size)
+ const gold=ctx.createLinearGradient(-55,-210,60,203)
+ gold.addColorStop(0,'#ffe48a')
+ gold.addColorStop(.24,'#ffc333')
+ gold.addColorStop(.65,'#F9A825')
+ gold.addColorStop(1,'#e68900')
+ ctx.fillStyle=gold
+ ctx.shadowColor='rgba(219,133,0,.32)'
+ ctx.shadowBlur=22+pump*26
+ ctx.shadowOffsetY=12
+ ctx.fill(heart)
+ ctx.shadowColor='transparent'
+ ctx.shadowOffsetY=0
+ ctx.save()
+ ctx.clip(heart)
+ const rim=ctx.createLinearGradient(0,-196,0,191)
+ rim.addColorStop(0,'#fff3ba')
+ rim.addColorStop(.55,'rgba(255,221,92,.3)')
+ rim.addColorStop(1,'#cf7300')
+ ctx.strokeStyle=rim
+ ctx.lineWidth=13
+ ctx.stroke(heart)
+ ctx.restore()
+ // Specular highlights on the two rounded lobes.
+ ctx.lineCap='round'
+ ctx.lineWidth=6
+ ctx.strokeStyle='rgba(255,255,240,.78)'
  ctx.beginPath()
- const depth=53*c+14*q
- const top=project(0,-108+m,depth*.48)
- ctx.moveTo(...top)
- ctx.bezierCurveTo(...project(-113+n,-296+m,depth),...project(-314+50*c,-144+45*q,-55*s),...project(-192+39*s,34+45*c,60*q))
- ctx.bezierCurveTo(...project(-142+55*q,107+37*s,depth),...project(-35+n,160+35*z,-30*z),...project(0,218+m*.45,depth*.4))
- ctx.bezierCurveTo(...project(47+n,147+32*z,depth),...project(147+70*q,104+40*c,60*s),...project(197+41*s,20+38*c,-61*q))
- ctx.bezierCurveTo(...project(319+35*c,-170+45*q,-depth),...project(105+n,-285+m,55*z),...top)
- }
- ctx.strokeStyle=grad
- for(let i=0;i<155;i++){
- const u=i/155
- path(u)
- ctx.globalAlpha=(1-morph)*(.2+.16*cos(u*PI*6+t))
- ctx.lineWidth=1.05+sin(u*PI*8+t)*.44
+ ctx.moveTo(-194,-142)
+ ctx.bezierCurveTo(-166,-196,-92,-205,-52,-174)
+ ctx.moveTo(82,-55)
+ ctx.bezierCurveTo(126,-69,174,-48,191,-13)
  ctx.stroke()
- }
- // A soft highlight travels out along both lobes as the heart releases.
- const release=(phase+.02)%1
- if(release<.74){
-  ctx.save()
-  ctx.globalCompositeOperation='screen'
-  ctx.strokeStyle='#95fff2'
-  ctx.lineWidth=1.6
-  ctx.globalAlpha=(1-morph)*.46*sin(PI*release/.74)**2
-  ctx.setLineDash([90,2400])
-  for(let i=0;i<12;i++){
-   path(i/12)
-   const distance=release*890+3*i
-   ctx.lineDashOffset=-distance
-   ctx.stroke()
-   ctx.lineDashOffset=-(1390-distance)
-   ctx.stroke()
-  }
-  ctx.restore()
- }
- ctx.globalAlpha=1
- ctx.fillStyle=grad
+ ctx.restore()
+ const particles=ctx.createLinearGradient(-238,125,217,-130)
+ particles.addColorStop(0,'#ed9700')
+ particles.addColorStop(1,'#ffb600')
+ ctx.fillStyle=particles
  for(let i=0;i<dust.length;i++){
  const [a,b,c,d]=dust[i]
- const angle=a+t*.022
- const f=1+(b-.43)*(.32+c*c*.85)
- let X=227*sin(angle)**3*f,Y=(-181*cos(angle)+71*cos(2*angle)+29*cos(3*angle)+14*cos(4*angle)-20)*f
- ;[X,Y]=project(X,Y,(c-.5)*160)
+ const f=size*(1.04+b*b*(.18+c*.44)+.035*sin(t+a))
+ let X=halo[i].x*f,Y=halo[i].y*f
  const dx=X-(mouseX-cx)/scale,dy=Y-(mouseY-cy)/scale
  const force=Math.max(0,1-(dx*dx+dy*dy)/9000)
  X+=dx*force*force;Y+=dy*force*force
- const target=targets[i]
- const travel=Math.min(1,morph*(1.25-.25*c))
- X+=(target.x-X)*travel
- Y+=(target.y-Y)*travel
- ctx.globalAlpha=.2+.6*d
+ ctx.globalAlpha=(.2+.6*d)*.55
  ctx.beginPath();ctx.arc(X+sin(t+a)*6,Y+sin(t+c*9)*7,.45+1.5*d**6,0,2*PI);ctx.fill()
- }
- if(morph>0){
-  ctx.globalAlpha=morph*morph
-  ctx.strokeStyle=grad
-  ctx.lineWidth=4
-  ctx.lineCap='round'
-  ctx.stroke(new Path2D(calendar.getAttribute('d')))
- }
- ctx.globalAlpha=1-morph
- // Scroll the waveform itself. Taper it where it meets the two terminals.
- ctx.transform(ca,0,0,cb,0,0)
- const ink=ctx.createLinearGradient(-130,0,130,0)
- ink.addColorStop(0,'#0060A9');ink.addColorStop(.56,'#0060A9');ink.addColorStop(1,'#1A9FA0')
- ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=3.2;ctx.lineJoin='round';ctx.lineCap='round'
- ctx.beginPath()
- for(let i=-130;i<=130;i++){
-  const gain=Math.min(1,(130-Math.abs(i))/42)
-  ctx.lineTo(i,gain*wave(phase+i/190))
- }
- ctx.shadowColor='#1A9FA0';ctx.shadowBlur=2+beat*13;ctx.stroke()
- for(const pos of [-130,130]){
-  ctx.beginPath();ctx.arc(pos,0,4.5+beat*2,0,2*PI);ctx.fill()
  }
  ctx.restore()
 }

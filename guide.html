@@ -1,0 +1,39 @@
+<aside id="guide" class="greeting" aria-label="CURO website guide">
+ <div class="guide-veil"></div>
+ <button class="guide-avatar" aria-label="Show section tip" aria-controls="guide-note" aria-expanded="false" tabindex="-1">
+ <svg class="curo-friend" viewBox="0 0 340 388" aria-hidden="true">
+  <defs>
+   <!-- Original CURO brand guide, page 14. Keep the wrist behind the cuff. -->
+   <image id="curo-art" href="assets/curo-mascot.png" width="340" height="388"/>
+   <clipPath id="curo-wave">
+    <path d="M36 184Q23 174 19 158C4 137 16 132 24 141C17 124 27 119 37 132C37 113 51 115 56 142C70 122 79 137 65 170L76 188Q64 210 42 198Z"/>
+   </clipPath>
+   <clipPath id="curo-body">
+    <path d="M233 66C235 35 251 12 273 14C293 15 303 35 294 59C319 50 339 72 329 96Q322 116 292 115C325 151 318 211 266 239C327 260 302 317 272 313Q247 311 253 297Q246 292 253 281L265 273L248 264Q253 292 237 303Q210 325 173 298Q121 268 114 245C81 231 48 230 37 185Q48 173 65 174Q74 194 87 201C36 79 178 -9 233 66Z"/>
+   </clipPath>
+   <clipPath id="curo-left-foot">
+    <path d="M119 251Q140 273 175 294Q161 328 165 346C169 367 148 369 122 368Q94 368 102 346Q106 334 121 329Q136 287 119 251Z"/>
+   </clipPath>
+   <clipPath id="curo-right-foot">
+    <path d="M191 303Q215 309 237 301L245 328C267 330 274 343 271 357Q269 371 219 365Q195 364 199 343Q202 324 191 303Z"/>
+   </clipPath>
+  </defs>
+  <g class="friend-body">
+   <g class="friend-leg"><use href="#curo-art" clip-path="url(#curo-left-foot)"/></g>
+   <g class="friend-leg other"><use href="#curo-art" clip-path="url(#curo-right-foot)"/></g>
+   <g class="friend-hand"><use href="#curo-art" clip-path="url(#curo-wave)"/></g>
+   <use href="#curo-art" clip-path="url(#curo-body)"/>
+  </g>
+ </svg>
+ </button>
+ <div class="guide-hello">
+  <strong>Welcome to <span>CURO!</span></strong>
+  <div>Scroll or tap to explore with me.</div>
+  <button class="guide-start">Explore CURO</button>
+ </div>
+ <div id="guide-note" hidden>
+  <button class="guide-close" aria-label="Close tip">×</button>
+  <strong></strong><p></p>
+  <button class="guide-hide">Hide guide</button>
+ </div>
+</aside>

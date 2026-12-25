@@ -1,0 +1,70 @@
+/* CURO guide shares the tracker position set by motion.js. */
+#guide{position:fixed;inset:0;pointer-events:none;z-index:6;--friend-size:clamp(64px,5.6vw,94px);--intro-size:min(31svh,57vw,294px);--gx:96vw;--gy:65vh}
+#guide.greeting{pointer-events:auto;cursor:pointer}
+#guide[hidden],body:has(#privacy:target) #guide{display:none}
+.guide-veil,.guide-hello{position:absolute;opacity:0;visibility:hidden;transition:opacity .68s,visibility .68s}
+.guide-veil{inset:0;background-color:#f4fcffbf;background-image:radial-gradient(ellipse 340px 280px at 50% 37%,#1a9fa041,transparent),radial-gradient(ellipse at center,#ffffffed 0%,#f5fcff78 46%,transparent 85%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.greeting :is(.guide-veil,.guide-hello){opacity:1;visibility:visible}
+.guide-hello{top:calc(50% + var(--intro-size)*.60 - min(11svh,94px));left:50%;transform:translateX(-50%);text-align:center;width:96%;font-size:clamp(15px,2.2svh,19px);color:#465a70;font-weight:500}
+.guide-hello strong{display:block;color:#0a192f;font-size:min(7.8vw,5.8svh,54px);letter-spacing:-.045em;line-height:1.22;margin-bottom:8px}
+.guide-hello div{text-wrap:balance}
+.guide-hello span{color:var(--teal-ink)}
+.guide-start{margin-top:min(3svh,24px);display:inline-flex;align-items:center;gap:16px;padding:15px 32px;border-radius:40px;background:#0060a9;color:white;font-size:17px;font-weight:700;box-shadow:0 9px 22px #0060a926}
+.guide-start:hover{background:#004f8f;color:white}
+
+.guide-avatar{position:absolute;left:var(--gx);top:var(--gy);width:var(--friend-size);transform:translate(-50%,-50%);pointer-events:auto;transition:top .32s ease;border-radius:45%;filter:drop-shadow(0 3px 3px #00447926) drop-shadow(0 0 3px white)}
+.greeting .guide-avatar{width:var(--intro-size);left:50%;top:calc(50% - min(11svh,94px));pointer-events:none;animation:arrive .5s ease-out both}
+.departing .guide-avatar{transition:left .98s cubic-bezier(.46,.02,.18,1),top .98s cubic-bezier(.25,.7,.35,1),width .98s cubic-bezier(.38,0,.18,1);pointer-events:none}
+.curo-friend{display:block;width:100%;height:auto;overflow:visible;stroke:none;fill:#000}
+.guide-avatar:before{content:"";position:absolute;bottom:4%;left:26%;width:58%;height:5%;border-radius:50%;background:#00579138;filter:blur(6px);z-index:-1}
+.guide-avatar{filter:drop-shadow(0 4px 5px #02427421) drop-shadow(0 0 2px #fff)}
+.greeting .guide-avatar{filter:drop-shadow(0 16px 18px #07588e1c)}
+.friend-hand{transform-origin:53px 183px;transition:transform .24s}
+.friend-body{transform-origin:175px 365px}
+.friend-leg{transform-origin:150px 288px}
+.friend-leg.other{transform-origin:218px 310px}
+:is(.greeting,.speaking,.guide-avatar:hover) .friend-hand{animation:helloWave 3.2s .18s both}
+.greeting .friend-body{animation:welcomeLean 3.4s both}
+.walking:not(.departing) .friend-leg{animation:stride .38s ease-in-out infinite alternate}
+.walking:not(.departing) .friend-leg.other{animation-direction:alternate-reverse}
+.walking:not(.departing) .friend-body{animation:bounceStep .38s ease-in-out infinite}
+@keyframes stride{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes bounceStep{50%{transform:translateY(-7px)}}
+@keyframes helloWave{
+ 0%,49%,100%{transform:rotate(0)}
+ 10%,28%,61%,79%{transform:rotate(-18deg)}
+ 19%,37%,70%,88%{transform:rotate(8deg)}
+}
+@keyframes welcomeLean{0%,50%,100%{transform:rotate(0)}24%,73%{transform:rotate(-2.2deg) translateY(-4px)}}
+@keyframes arrive{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+#guide-note{position:absolute;top:var(--gy);right:calc(100% - var(--gx) + var(--friend-size)*.53);transform:translateY(-50%);width:min(262px,100vw - 95px);padding:16px 30px 12px 18px;background:white;box-shadow:0 8px 32px #073e6524;border:1px solid #1a9fa052;border-bottom:3px solid var(--teal);border-radius:20px 20px 4px 20px;pointer-events:auto;font-size:16px;animation:tipIn .28s .15s ease backwards}
+#guide-note strong{color:#0060a9}
+#guide-note p{margin:5px 0 8px;color:#21394f;font-size:15px;line-height:1.4;font-weight:500}
+.guide-close{position:absolute;right:2px;top:2px;width:32px;height:32px;font-size:22px}
+.guide-hide{font-size:13px;text-decoration:underline;color:#456379}
+@keyframes tipIn{from{opacity:0;transform:translate(8px,-44%)}}
+.thread .trail{fill:none;stroke:var(--teal);stroke-width:2.2;filter:drop-shadow(0 0 4px #1a9fa04d)}
+
+@media(max-width:820px){
+ #guide{--friend-size:66px}
+ #guide-note{font-size:15px;padding:12px 29px 10px 14px}
+ #guide-note p{font-size:14px}
+ .thread .trail{stroke-width:1.6}
+}
+@media(max-height:490px){
+ #guide{--intro-size:29svh}
+ .guide-start{margin-top:8px;padding:8px 20px}
+ .guide-hello strong{margin-bottom:2px}
+}
+body.motionOff #guide *{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){#guide *{animation:none;transition:none}}
+
+.guide-start:focus-visible{outline:2px solid white;outline-offset:2px;box-shadow:0 0 0 5px #0060a92b}
+.guide-restore{display:block;text-align:left}
+.guide-restore[hidden]{display:none}
+
+.thread{transition:opacity .7s ease,top .32s ease}
+body:has(#guide.greeting) .thread{transition:none}
+#guide:not(.greeting) .guide-avatar{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 5px #ffffffed) drop-shadow(0 3px 5px #003f692e)}
+body.motionOff .thread{transition:none}
+@media(prefers-reduced-motion:reduce){.thread{transition:none}}

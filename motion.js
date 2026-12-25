@@ -23,8 +23,6 @@ glass.onkeydown=e=>{
 }
 choose(0)
 const clamp=v=>Math.max(0,Math.min(1,v))
-const smooth=v=>{const a=clamp(v);return a*a*(3-2*a)}
-const mix=(a,b,p)=>a+(b-a)*p
 const features=[...document.querySelectorAll('.feature')]
 const motionOn=()=>!reduced.matches&&!document.body.classList.contains('motionOff')
 function follow(el,handler){
@@ -53,106 +51,199 @@ const observer=new IntersectionObserver(entries=>{
 },{threshold:.22})
 observer.observe(gallery);observer.observe($('#finish'))
 
-// Project a travelling pulse along the outer page margin, outside the controls.
+// The tracker has one marker, the mascot.
 const ns='http://www.w3.org/2000/svg'
 const thread=document.createElementNS(ns,'svg')
 thread.setAttribute('class','thread')
 thread.setAttribute('aria-hidden','true')
-thread.innerHTML='<path class="trail"/><g class="traveller"><circle class="disc" r="22"/><g class="mark" transform="translate(-12 -12) scale(.5)"></g></g><circle class="spark" r="3.5"/>'
+const trail=document.createElementNS(ns,'path')
+trail.setAttribute('class','trail')
+thread.append(trail)
 $('main').append(thread)
-const point=$('.traveller'), mark=$('.mark'), trail=$('.trail'), spark=$('.spark')
-// Sample each subpath separately so the morph preserves gaps in the icons.
-const heart='M24 43C-13 19 7 -3 24 13C41 -3 61 19 24 43Z'
-const shapes=[heart,'M6 11H42V42H6ZM14 5V16M34 5V16M6 20H42M16 30L22 36L33 25','M9 4H29L40 15V44H9ZM29 4V15H40M24 19V31M18 25H30M16 37H32','M4 11H31V37H4ZM31 20L44 13V35L31 28M17 19V29M12 24H22','M7 27L27 7A10 10 0 0 1 41 21L21 41A10 10 0 0 1 7 27ZM17 17L31 31',heart]
-const samples=shapes.map(d=>d.split('M').slice(1).map(part=>{
- const path=document.createElementNS(ns,'path')
- path.setAttribute('d','M'+part)
- const length=path.getTotalLength()
- return Array.from({length:41},(_,i)=>path.getPointAtLength(length*i/40))
-}))
-function strokesFor(container){return Array.from({length:5},()=>{
- const path=document.createElementNS(ns,'path')
- path.setAttribute('class','token');path.setAttribute('vector-effect','non-scaling-stroke')
- container.append(path);return path
-})}
-const strokes=strokesFor(mark)
-const chapterIcons=features.map((el,i)=>{
- const badge=document.createElementNS(ns,'svg')
- badge.setAttribute('class','chapterIcon')
- badge.setAttribute('aria-hidden','true')
- badge.setAttribute('viewBox','0 0 48 48')
- el.querySelector('.copy .tag').prepend(badge)
- const group=strokesFor(badge)
- return {group,badge}
-})
-function morph(strokes,n,target,amount){
- amount=Math.round(amount*80)/80
- const key=n+'-'+target+'-'+amount
- if(strokes.last===key)return
- strokes.last=key
- strokes.forEach((stroke,j)=>{
-  const from=samples[n][j],to=samples[target][j]
-  if(!from&&!to){stroke.setAttribute('d','');return}
-  const mid={x:24,y:24}
-  const coords=Array.from({length:41},(_,i)=>{
-   const a=from?.[i]||mid,b=to?.[i]||mid
-   return mix(a.x,b.x,amount).toFixed(2)+','+mix(a.y,b.y,amount).toFixed(2)
-  })
-  stroke.setAttribute('d','M'+coords.join('L'))
-  stroke.style.opacity=from&&to?1:from?1-amount:amount
- })
-}
 const photo=$('.photoWindow img')
 const anchors=[$('.hero canvas'),...features,$('#tour'),$('#about'),$('#story'),$('#partners'),$('#faq'),$('#finish')]
-let layout=[],raf=0
+// The guide and the section tracker use the same measured page positions.
+const guide=$('#guide'),avatar=$('.guide-avatar'),note=$('#guide-note')
+const tips=[
+ ['Welcome to CURO','Pick a service below to try a demo.'],
+ ['Appointments','Choose a day and time, then preview your booking.'],
+ ['Health records','Open a sample prescription or lab report to see its details.'],
+ ['Consultations','Switch between Video and Chat to compare the two views.'],
+ ['Reminders','Try snoozing the sample reminder for ten minutes.'],
+ ['App tour','Tap the phone screen to see the next step.'],
+ ['Family care','See how CURO brings visits and records together for your family.'],
+ ['Our story','Choose a step to follow the family’s story.'],
+ ['For providers','Find out how your practice can partner with CURO.'],
+ ['Questions','Open a question to read the answer.'],
+ ['Thanks for exploring!','Use the links below to revisit a demo or contact CURO.']
+]
+let greeting=!location.hash || location.hash==='#home',leaving=false,section=0,settle,timeout
+const visited=new Set([0])
+function positionGuide(){
+ const mobile=innerWidth<=820
+ const height=innerHeight
+ const distance=clamp(scrollY/Math.max(1,layout.at(-1)-height*.5))
+ // Start above the ECG on the stacked mobile layout.
+ const start=Math.min(height*.73,layout[0]-anchors[0].clientHeight*.28)
+ const rest=mobile?start+(height*.8-start)*distance:height*(.39+.32*distance)
+ const Y=note.hidden?rest:Math.max(rest,height-(mobile?96:116))
+ guide.style.setProperty('--gy',Y+'px')
+ return Y
+}
+function closeTip(){
+ if(note.hidden)return
+ clearTimeout(timeout)
+ if(note.contains(document.activeElement))avatar.focus({preventScroll:true})
+ note.hidden=true
+ avatar.setAttribute('aria-expanded','false')
+ guide.classList.remove('speaking')
+ positionGuide()
+ request()
+}
+function showTip(auto=false){
+ if(guide.hidden||greeting||leaving||location.hash==='#privacy'||$('dialog').open)return
+ visited.add(section)
+ note.querySelector('strong').textContent=tips[section][0]
+ note.querySelector('p').textContent=tips[section][1]
+ note.hidden=false
+ avatar.setAttribute('aria-expanded','true')
+ guide.classList.add('speaking')
+ positionGuide()
+ request()
+ if(auto)timeout=setTimeout(()=>{
+  if(!note.matches(':hover,:focus-within'))closeTip()
+ },4800)
+}
+function settled(){
+ clearTimeout(settle)
+ settle=setTimeout(()=>{
+  guide.classList.remove('walking')
+  if(!visited.has(section)&&motionOn())showTip(true)
+ },370)
+}
+function enterSite(){
+ if(!greeting)return
+ greeting=false
+ leaving=true
+ guide.classList.replace('greeting','departing')
+ request()
+ $('.guide-hello').inert=true
+ $('main').inert=$('footer').inert=false
+ avatar.tabIndex=0
+ setTimeout(()=>{
+  leaving=false
+  guide.classList.remove('departing')
+  settled()
+ },motionOn()?1000:0)
+}
+if(greeting){
+ $('main').inert=$('footer').inert=true
+ $('.guide-start').focus({preventScroll:true})
+}else{
+ guide.classList.remove('greeting')
+ $('.guide-hello').inert=true
+ avatar.tabIndex=0
+}
+guide.addEventListener('click',e=>{
+ if(greeting)enterSite()
+ else if(e.target.closest('.guide-avatar'))note.hidden?showTip():closeTip()
+})
+$('.guide-close').onclick=closeTip
+$('.guide-hide').onclick=()=>{
+ closeTip()
+ guide.hidden=true
+ request()
+ $('.guide-restore').hidden=false
+}
+$('.guide-restore').onclick=()=>{
+ guide.hidden=false
+ request()
+ $('.guide-restore').hidden=true
+ avatar.focus({preventScroll:true})
+ showTip()
+}
+document.addEventListener('keydown',e=>{
+ if(greeting&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!['Control','Alt','Shift','Meta','CapsLock'].includes(e.key)){
+  enterSite()
+  return
+ }
+ if(e.key==='Escape')closeTip()
+})
+document.addEventListener('pointerdown',e=>{
+ if(!guide.contains(e.target))closeTip()
+})
+// Browser scroll restoration and layout shifts must never dismiss the welcome.
+addEventListener('wheel',e=>{if(e.deltaX||e.deltaY)enterSite()},{passive:true})
+addEventListener('touchmove',enterSite,{passive:true})
+addEventListener('hashchange',()=>{enterSite();closeTip()})
+addEventListener('scroll',()=>{
+ if(greeting)return
+ if(guide.hidden)return
+ if(!note.hidden)closeTip()
+ if(motionOn())guide.classList.add('walking')
+ settled()
+},{passive:true})
+let layout=[],thresholds=[],raf=0
+// Draw the ECG vertically, with the tallest peaks pointing into the page.
+function drawTracker(width,height,mobile,side,center){
+ const gap=mobile?34:Math.max(35,Math.min(51,width*.03))
+ const shoulder=gap+42
+ const amplitude=mobile?15:Math.min(24,(width-side)*.55)
+ const spacing=Math.max(196,Math.min(320,height*.34))
+ const reach=Math.max(155,Math.round(spacing*.65))
+ function beat(y){
+  const x=n=>(side+n*amplitude).toFixed(1)
+  return `V${y-47} Q${side} ${y-42} ${x(-.14)} ${y-39}
+   Q${x(-.38)} ${y-34} ${x(-.12)} ${y-30}
+   Q${side} ${y-28} ${side} ${y-24}
+   V${y-13} L${x(.22)} ${y-8} L${x(-1)} ${y} L${x(.48)} ${y+7} L${side} ${y+13}
+   V${y+21} C${side} ${y+30} ${x(-.38)} ${y+31} ${x(-.38)} ${y+39}
+   S${side} ${y+49} ${side} ${y+57}`
+ }
+ let path=`M${side} ${-height-64}`
+ const count=Math.max(0,Math.floor((height-reach)/spacing))
+ for(let i=count;i>=0;i--)path+=beat(-reach-i*spacing)
+ path+=`V${-shoulder} C${side} ${-gap-16} ${center} ${-gap-26} ${center} ${-gap}
+  M${center} ${gap} C${center} ${gap+26} ${side} ${gap+16} ${side} ${shoulder}`
+ for(let i=0;i<=count;i++)path+=beat(reach+i*spacing)
+ trail.setAttribute('d',path+'V'+(height+64))
+}
 function measure(){
- chapterIcons.forEach(({badge})=>badge.anchor=badge.getBoundingClientRect().top+scrollY)
  layout=anchors.map(el=>{
   const box=el.getBoundingClientRect()
   return box.top+scrollY+box.height*.5
  })
+ thresholds=layout.map((center,i)=>center-anchors[i].offsetHeight*.46)
  update()
 }
 function update(){
  raf=0
  if(location.hash==='#privacy')return
  const enabled=motionOn()
- chapterIcons.forEach(({group,badge},i)=>{
-  const distance=(badge.anchor-scrollY)/innerHeight
-  const p=enabled?smooth((.98-distance)/.29):1
-  morph(group,0,i+1,p)
-  badge.style.transform='scale('+(1+.32*Math.sin(Math.PI*p))+')'
- })
- if(!enabled)return
- const photoProgress=clamp((scrollY+innerHeight-layout[6])/(innerHeight+400))
- photo.style.transform='scale(1.08) translateY('+((photoProgress-.5)*6)+'%)'
  const mobile=innerWidth<=820
- const low=mobile?10:Math.min(35,innerWidth*.025)
- const height=innerHeight,focus=height*.5
- const start=layout[0],end=layout.at(-1)
- const y=scrollY
- const enter=smooth(y/Math.max(1,start*.87))
- const finish=smooth((y+height*.83-end+150)/245)
- const side=innerWidth-low
- const X=mix(mix(innerWidth*(mobile?.5:.735),side,enter),innerWidth*.5,finish)
- const Y=mix(mix(start-y,focus,enter),end-y,finish)
- const intro=smooth((enter-.91)/.09)
- const opacity=intro*(1-finish)
- thread.style.opacity=opacity
- if(!opacity)return
- let shape=0
- for(let i=1;i<=5;i++)shape+=smooth((y+focus-layout[i-1])/(layout[i]-layout[i-1]))
- const n=Math.min(4,Math.floor(shape))
- morph(strokes,n,n+1,shape-n)
- const size=mobile?.36:Math.min(1,low/25)
- point.setAttribute('transform','translate('+X+' '+Y+') scale('+size+')')
- mark.style.opacity=mobile?0:1
- $('.disc').style.fill=mobile?'#00aaa5':'white'
- const baseline=Y+75
- const path='M'+side+' 0V'+(baseline-36)+'l-4 7 4 4 0 5 9 6 -18 7 9 8V'+height
- trail.setAttribute('d',path)
- trail.style.opacity=enter*(1-finish)
- spark.setAttribute('cx',side);spark.setAttribute('cy',(y*.66)%height)
+ const height=innerHeight,focus=height*.5,y=scrollY
+ const width=document.documentElement.clientWidth
+ const side=width-(mobile?12:Math.min(52,width*.037))
+ const next=thresholds.findLastIndex((top,i)=>i===0||y+focus>=top)
+ if(section!==next){
+  section=next
+  closeTip()
+  settled()
+ }
+ const center=Math.min(side,width-(mobile?40:42))
+ guide.style.setProperty('--gx',center+'px')
+ const Y=positionGuide()
+ if(enabled){
+  const photoProgress=clamp((y+height-layout[6])/(height+400))
+  photo.style.transform='scale(1.08) translateY('+((photoProgress-.5)*6)+'%)'
+ }
+ thread.style.opacity=greeting||guide.hidden?0:1
+ thread.style.top=Y+'px'
+ const size=width+'x'+height
+ if(thread.dataset.size!==size){
+  drawTracker(width,height,mobile,side,center)
+  thread.dataset.size=size
+ }
 }
 function request(){if(!raf)raf=requestAnimationFrame(update)}
 addEventListener('scroll',request,{passive:true})
